@@ -1,0 +1,35 @@
+name: Vigia de queda
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "Opcional, so para TESTE: enderecos separados por espaco (ex.: https://nao-existe.invalid). Vazio = enderecos de verdade."
+        required: false
+        default: ""
+
+# Nunca duas execucoes ao mesmo tempo.
+concurrency:
+  group: vigia
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  vigia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      # actions/checkout v4.2.2, fixada pelo codigo completo (SHA) do commit.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checar enderecos
+        env:
+          # A entrada vai por variavel de ambiente, nunca colada dentro do comando.
+          VIGIA_URLS: ${{ inputs.urls }}
+        run: bash vigia.sh

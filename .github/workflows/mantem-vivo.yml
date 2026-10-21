@@ -1,0 +1,41 @@
+name: Mantem vivo
+
+# Em repositorio publico o GitHub desliga os agendamentos depois de 60 dias
+# sem atividade. Uma vez por mes este fluxo grava a data num arquivo, o que
+# conta como atividade e mantem o vigia ligado.
+
+on:
+  schedule:
+    - cron: "17 3 1 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: mantem-vivo
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  mantem-vivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Mesma action do vigia, fixada pelo SHA completo. Aqui ela guarda a
+      # credencial, porque este fluxo precisa enviar o arquivo.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: true
+
+      - name: Gravar a data e enviar
+        run: |
+          date -u +%Y-%m-%d > ultimo-sinal.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ultimo-sinal.txt
+          if git diff --cached --quiet; then
+            echo "Nada mudou (mesma data). Nada a enviar."
+          else
+            git commit -m "Sinal mensal de vida"
+            git push
+          fi
